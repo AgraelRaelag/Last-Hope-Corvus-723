@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FICHIER : [XXXXXXXX]</title>
+<style>
+  /* GATE */
+  #gate {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: #000;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 40px;
+    cursor: pointer;
+  }
+
+  #gate .gate-warning {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 16px;
+    letter-spacing: 4px;
+    color: #2a2a2a;
+    text-align: center;
+  }
+
+  #gate .gate-warning.mid {
+    color: #7a1000;
+    animation: gate-pulse 3s infinite;
+  }
+
+  #gate .gate-prompt {
+    font-family: 'VT323', monospace;
+    font-size: 26px;
+    letter-spacing: 6px;
+    color: #333;
+    text-align: center;
+    animation: gate-pulse 2s infinite;
+    margin-top: 60px;
+  }
+
+  #gate .gate-line {
+    width: 1px;
+    height: 60px;
+    background: linear-gradient(to bottom, transparent, #2a2a2a);
+  }
+
+  @keyframes gate-pulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+
+  #main-content {
+    display: none;
+  }
+</style>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap');
+
+  :root {
+    --red: #ff2200;
+    --dim-red: #7a1000;
+    --yellow: #c8a000;
+    --black: #000000;
+    --near-black: #050505;
+    --grey: #1a1a1a;
+    --text: #8a8a8a;
+    --bright: #cccccc;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 16px;
+    line-height: 1.7;
+    padding: 60px 40px;
+    max-width: 960px;
+    margin: 0 auto;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Scan line overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.15) 2px,
+      rgba(0,0,0,0.15) 4px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* Noise texture */
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 99;
+    opacity: 0.4;
+  }
+
+  .file-header {
+    text-align: center;
+    margin-bottom: 40px;
+    animation: flicker 8s infinite;
+  }
+
+  .file-title {
+    font-family: 'VT323', monospace;
+    font-size: 38px;
+    color: var(--red);
+    letter-spacing: 6px;
+    text-shadow: 0 0 10px var(--dim-red), 0 0 30px rgba(255,34,0,0.2);
+    animation: glitch-title 6s infinite;
+  }
+
+  .access-tags {
+    margin-top: 10px;
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    font-size: 13px;
+    letter-spacing: 2px;
+    padding: 2px 8px;
+    border: 1px solid var(--dim-red);
+    color: var(--dim-red);
+    background: rgba(122,16,0,0.1);
+  }
+
+  .tag.bright {
+    border-color: var(--red);
+    color: var(--red);
+    animation: pulse-tag 2s infinite;
+  }
+
+  hr.divider {
+    border: none;
+    border-top: 1px solid #1a1a1a;
+    margin: 30px 0;
+  }
+
+  hr.divider.red {
+    border-top: 1px solid var(--dim-red);
+  }
+
+  .layer-header {
+    color: #333;
+    font-size: 14px;
+    letter-spacing: 3px;
+    margin-bottom: 16px;
+  }
+
+  .layer-header.error {
+    color: var(--dim-red);
+    animation: flicker 4s infinite;
+  }
+
+  /* Redaction bars */
+  .redact {
+    display: inline-block;
+    background: #111;
+    color: transparent;
+    user-select: none;
+    position: relative;
+    height: 14px;
+    vertical-align: middle;
+    border-radius: 1px;
+  }
+
+  /* Words bleeding through redaction */
+  .redact.bleed {
+    color: #2a2a2a;
+    text-shadow: none;
+    font-size: 11px;
+    overflow: hidden;
+  }
+
+  .redact.bleed .seep {
+    color: #444;
+    animation: seep 12s infinite;
+  }
+
+  .para {
+    margin-bottom: 18px;
+    color: #666;
+  }
+
+  .para.dim {
+    color: #333;
+  }
+
+  .italic-fragment {
+    font-style: italic;
+    color: #555;
+    padding-left: 16px;
+    border-left: 1px solid #1f1f1f;
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  .italic-fragment.visible {
+    color: #777;
+  }
+
+  /* The line that makes you stop */
+  .it-knows {
+    text-align: center;
+    color: var(--bright);
+    font-family: 'VT323', monospace;
+    font-size: 30px;
+    letter-spacing: 4px;
+    margin: 28px 0;
+    text-shadow: 0 0 8px rgba(200,200,200,0.3);
+    animation: it-knows-anim 6s infinite;
+  }
+
+  .warning-block {
+    background: rgba(255,34,0,0.03);
+    border-left: 2px solid var(--dim-red);
+    padding: 12px 16px;
+    margin-bottom: 20px;
+  }
+
+  .warning-line {
+    color: var(--dim-red);
+    font-size: 14px;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+    animation: flicker 3s infinite;
+  }
+
+  .warning-line:nth-child(2) { animation-delay: 0.3s; }
+  .warning-line:nth-child(3) { animation-delay: 0.7s; animation-duration: 2s; }
+
+  .layer-unreadable {
+    color: #1c1c1c;
+    font-size: 11px;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+
+  .fragment-block {
+    margin-top: 30px;
+    padding: 16px;
+    background: rgba(255,34,0,0.02);
+    border: 1px solid #111;
+    position: relative;
+  }
+
+  .fragment-block::before {
+    content: '[FRAGMENT RÉCUPÉRÉ — COUCHE INCONNUE]';
+    position: absolute;
+    top: -8px;
+    left: 12px;
+    background: var(--black);
+    padding: 0 8px;
+    font-size: 10px;
+    color: #333;
+    letter-spacing: 2px;
+  }
+
+  .fragment-line {
+    font-style: italic;
+    color: #555;
+    margin-bottom: 10px;
+    font-size: 15px;
+  }
+
+  .fragment-line.bright { color: #888; }
+  .fragment-line.aldebaran {
+    color: var(--red);
+    animation: flicker 1.5s infinite;
+    font-style: normal;
+    letter-spacing: 1px;
+  }
+
+  /* Final fragment — no redaction, fully readable, that's the point */
+  .final-fragment {
+    margin-top: 40px;
+    padding: 20px;
+    border: 1px solid #1a1a1a;
+    border-top: 1px solid #2a2a2a;
+    position: relative;
+  }
+
+  .final-fragment::before {
+    content: '[FRAGMENT RÉCUPÉRÉ — COUCHE INCONNUE — DERNIÈRE ENTRÉE]';
+    position: absolute;
+    top: -8px;
+    left: 12px;
+    background: var(--black);
+    padding: 0 8px;
+    font-size: 10px;
+    color: #333;
+    letter-spacing: 2px;
+  }
+
+  .final-line {
+    font-style: italic;
+    color: var(--bright);
+    font-size: 13px;
+    text-shadow: 0 0 6px rgba(200,200,200,0.15);
+  }
+
+  .footer-tags {
+    margin-top: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .footer-tag {
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: #2a2a2a;
+  }
+
+  .footer-tag.ominous {
+    color: var(--dim-red);
+    animation: pulse-tag 3s infinite;
+  }
+
+  /* Long redact bars as block elements */
+  .redact-block {
+    display: block;
+    background: #0d0d0d;
+    height: 13px;
+    margin: 5px 0;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .redact-block.w60 { width: 60%; }
+  .redact-block.w80 { width: 80%; }
+  .redact-block.w40 { width: 40%; }
+  .redact-block.w90 { width: 90%; }
+
+  /* Barely visible text inside redact blocks */
+  .redact-block .ghost {
+    position: absolute;
+    top: 0; left: 8px;
+    color: #1e1e1e;
+    font-size: 11px;
+    line-height: 13px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+
+  /* CARCOSA broken up */
+  .carc { color: #1a1a1a; }
+  .carc.seeping { animation: seep-word 15s infinite; }
+
+  @keyframes flicker {
+    0%, 95%, 100% { opacity: 1; }
+    96% { opacity: 0.4; }
+    97% { opacity: 1; }
+    98% { opacity: 0.2; }
+    99% { opacity: 0.9; }
+  }
+
+  @keyframes glitch-title {
+    0%, 92%, 100% { transform: none; text-shadow: 0 0 10px var(--dim-red); }
+    93% { transform: translateX(-3px); text-shadow: 3px 0 var(--red), -3px 0 #004; }
+    94% { transform: translateX(3px); text-shadow: -3px 0 var(--red); }
+    95% { transform: none; }
+  }
+
+  @keyframes pulse-tag {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 1; }
+  }
+
+  @keyframes it-knows-anim {
+    0%, 88%, 100% { opacity: 1; transform: none; }
+    89% { opacity: 0; }
+    90% { opacity: 1; transform: translateX(2px); }
+    91% { transform: none; }
+  }
+
+  @keyframes seep {
+    0%, 70%, 100% { color: #1e1e1e; }
+    75% { color: #333; }
+    80% { color: #1e1e1e; }
+  }
+
+  @keyframes seep-word {
+    0%, 60%, 100% { color: #1a1a1a; }
+    65% { color: #2e2e2e; }
+    70% { color: #1a1a1a; }
+  }
+</style>
+</head>
+<body>
+
+<!-- AUDIO -->
+<audio id="bgm" loop>
+  <source src="misremembered.mp4" type="video/mp4">
+</audio>
+
+<!-- ENTRY GATE -->
+<div id="gate" onclick="enterFile()">
+  <div class="gate-warning">ACCÈS AU FICHIER RESTREINT</div>
+  <div class="gate-line"></div>
+  <div class="gate-warning mid">CE FICHIER N'EST PAS DORMANT</div>
+  <div class="gate-line"></div>
+  <div class="gate-warning">VOTRE IDENTITÉ A ÉTÉ ENREGISTRÉE</div>
+  <div class="gate-prompt">[ CLIQUEZ POUR CONTINUER ]</div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div id="main-content">
+
+<div class="file-header">
+  <div class="file-title">FICHIER : [XXXXXXXX]</div>
+  <div class="access-tags">
+    <span class="tag bright">ACCÈS RESTREINT</span>
+    <span class="tag">AUTORISATION : AUCUNE</span>
+    <span class="tag bright">TENTATIVE D'ACCÈS ENREGISTRÉE</span>
+  </div>
+</div>
+
+<hr class="divider red">
+
+<!-- LAYER 1 -->
+<div class="layer-header error">[ERREUR DE LECTURE — COUCHE 1]</div>
+
+<div class="para dim">
+  <span class="redact" style="width:80px">&nbsp;</span> est une <span class="redact" style="width:60px">&nbsp;</span> datant du <span class="redact" style="width:70px">&nbsp;</span>. Origine : <span class="redact" style="width:90px">&nbsp;</span>. Statut au moment de <span class="redact" style="width:80px">&nbsp;</span> :
+  <span class="redact" style="width:240px">&nbsp;</span>.
+</div>
+
+<div class="para dim">
+  Le projet <span class="redact" style="width:80px">&nbsp;</span> a été <span class="redact" style="width:60px">&nbsp;</span> suite à
+  <span class="redact-block w90"></span>
+  <span class="redact-block w80"></span>
+  <span class="redact-block w60"></span>
+</div>
+
+<div class="para dim">
+  Conclusion du rapport d'évaluation initiale :<br>
+  <span class="italic-fragment">
+    "Le sujet <span class="redact" style="width:80px">&nbsp;</span> répond <span class="redact" style="width:60px">&nbsp;</span>. Les résultats <span class="redact" style="width:200px">&nbsp;</span> dépassent <span class="redact" style="width:100px">&nbsp;</span>. Il est recommandé de <span class="redact" style="width:300px">&nbsp;</span>."
+  </span>
+</div>
+
+<hr class="divider">
+
+<!-- LAYER 2 -->
+<div class="layer-header error">[ERREUR DE LECTURE — COUCHE 2]</div>
+<div class="para dim" style="font-size:10px; letter-spacing:1px; margin-bottom:14px;">Note interne — confidentiel :</div>
+
+<div class="para dim">
+  Le fichier a été détecté pour la première fois lors du <span class="redact" style="width:100px">&nbsp;</span>. Son origine ne correspond à aucune <span class="redact" style="width:120px">&nbsp;</span> connue. Il ne s'agit pas d'une technologie <span class="redact" style="width:100px">&nbsp;</span>, ni d'une technologie <span class="redact" style="width:80px">&nbsp;</span>. La seule classification possible à ce stade est
+  <!-- CARCOSA buried here -->
+  <span class="redact-block w90"><span class="ghost">██CAR<span class="carc seeping">C</span>OS██A████████████████████████████████████████████████████████████████████████████</span></span>
+</div>
+
+<div class="para dim">
+  Elle <span class="redact" style="width:80px">&nbsp;</span>. Elle <span class="redact" style="width:120px">&nbsp;</span>. Personne ne <span class="redact" style="width:160px">&nbsp;</span>.
+</div>
+
+<div class="para dim">
+  Nous <span class="redact" style="width:200px">&nbsp;</span> mais
+  <span class="redact-block w90"></span>
+  <span class="redact-block w80"></span>
+  <span class="redact-block w90"></span>
+</div>
+
+<!-- LE SIGNE bleeds through -->
+<div class="italic-fragment">
+  "<span class="redact" style="width:100px">&nbsp;</span><span class="redact" style="width:20px">&nbsp;</span> le Signe <span class="redact" style="width:400px">&nbsp;</span>"
+</div>
+
+<div class="para dim">
+  Ne pas <span class="redact" style="width:300px">&nbsp;</span>.
+</div>
+
+<hr class="divider">
+
+<!-- LAYER 3 -->
+<div class="layer-header error">[ERREUR DE LECTURE — COUCHE 3]</div>
+
+<div class="warning-block">
+  <div class="warning-line">AVERTISSEMENT SYSTÈME : CE FICHIER N'EST PAS DORMANT</div>
+  <div class="warning-line">AVERTISSEMENT SYSTÈME : CE FICHIER VOUS A ENREGISTRÉ</div>
+  <div class="warning-line">AVERTISSEMENT SYSTÈME : FERMER IMMÉDIATEMENT</div>
+</div>
+
+<!-- HALI buried -->
+<span class="redact-block w90"><span class="ghost">████████████████████████████████████████████HALI████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████</span></span>
+<span class="redact-block"></span>
+<span class="redact-block w80"></span>
+
+<div class="it-knows">il sait que vous lisez ceci</div>
+
+<span class="redact-block"></span>
+<span class="redact-block w90"></span>
+<span class="redact-block"></span>
+<span class="redact-block w80"></span>
+<span class="redact-block w90"></span>
+<span class="redact-block"></span>
+<span class="redact-block w60"></span>
+<span class="redact-block w90"></span>
+<span class="redact-block"></span>
+
+<hr class="divider">
+
+<!-- LAYERS 4-41 -->
+<div class="layer-unreadable">[COUCHE 4 — NON LISIBLE]</div>
+<div class="layer-unreadable">[COUCHE 5 — NON LISIBLE]</div>
+<div class="layer-unreadable">[COUCHE 6 — NON LISIBLE]</div>
+<div class="layer-unreadable">[COUCHES 7 À 41 — NON LISIBLE]</div>
+
+<hr class="divider">
+
+<!-- FRAGMENT -->
+<div class="fragment-block">
+  <div class="fragment-line">...ne ressemble plus tout à fait à ce qu'elle était. Nous ne savons pas si c'est le fichier ou si c'est elle qui...</div>
+  <div class="fragment-line bright">...les tests de personnalité montrent une déviation progressive. Le deuxième acte n'aurait jamais dû...</div>
+  <!-- ALDEBARAN in full — the needle -->
+  <div class="fragment-line aldebaran">...ALDÉBARAN. Pourquoi ALDÉBARAN. Ce n'est pas possible, ce n'est pas cen...</div>
+  <div class="fragment-line">...recommande l'arrêt immédiat et définitif du...</div>
+  <div class="fragment-line">...trop tard pour...</div>
+</div>
+
+<!-- FINAL FRAGMENT — no redaction, fully readable -->
+<div class="final-fragment">
+  <div class="final-line">...elle le porte maintenant. Pas comme une infection. Comme un couronnement.</div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer-tags">
+  <div class="footer-tag">[FIN DE LECTURE]</div>
+  <div class="footer-tag">[CE FICHIER SE FERME SEUL]</div>
+  <div class="footer-tag ominous">[VOTRE TENTATIVE D'ACCÈS A ÉTÉ TRANSMISE À : ████████]</div>
+</div>
+
+</div> <!-- end main-content -->
+
+<script>
+  function enterFile() {
+    const gate = document.getElementById('gate');
+    const content = document.getElementById('main-content');
+    const audio = document.getElementById('bgm');
+
+    gate.style.transition = 'opacity 1.5s ease';
+    gate.style.opacity = '0';
+
+    setTimeout(() => {
+      gate.style.display = 'none';
+      content.style.display = 'block';
+      // Uncomment when audio file is added:
+      audio.play();
+    }, 1500);
+  }
+</script>
+
+</body>
+</html>
